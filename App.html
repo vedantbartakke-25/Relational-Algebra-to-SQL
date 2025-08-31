@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RA to SQL Converter</title>
+    <link rel="stylesheet" href="Style.css">
+</head>
+<body>
+    <div class="header">
+        <h1>🔄 Relational Algebra to SQL Converter</h1>
+        <p>Convert RA expressions to SQL queries with database support</p>
+    </div>
+
+    <div class="main-container">
+        <!-- Left Panel: Input -->
+        <div class="left-panel">
+            <div class="panel-header">
+                <span>📝 Input</span>
+                <span class="status-icon status-ready"></span>
+            </div>
+            <div class="panel-content">
+                <!-- Database Upload Section -->
+                <div class="input-section">
+                    <h3>Database File (Optional)</h3>
+                    <div class="file-upload" onclick="document.getElementById('dbFile').click()">
+                        <input type="file" id="dbFile" accept=".db,.sqlite,.sqlite3">
+                        <div class="file-upload-text">
+                            📁 Click to upload database file (.db, .sqlite)<br>
+                            <small>Or use the built-in sample database</small>
+                        </div>
+                    </div>
+                    <div id="dbStatus"></div>
+                </div>
+
+                <!-- RA Expression Input -->
+                <div class="input-section">
+                    <h3>Relational Algebra Expression</h3>
+                    <textarea 
+                        id="raInput" 
+                        class="ra-input" 
+                        placeholder="Enter your RA expression here...
+Example: π name,age (Employee)
+Example: σ age > 30 (Employee)"
+                    ></textarea>
+                    
+                    <div class="button-group">
+                        <button class="btn btn-primary" onclick="convertExpression()">
+                            🔄 Convert to SQL
+                        </button>
+                        <button class="btn btn-secondary" onclick="executeQuery()">
+                            ▶️ Execute Query
+                        </button>
+                        <button class="btn btn-secondary" onclick="clearAll()">
+                            🗑️ Clear
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Examples -->
+                <div class="examples">
+                    <h4>📚 Example Expressions (click to use)</h4>
+                    <div class="example" onclick="setExample('π name,age (Employee)')">
+                        π name,age (Employee)
+                    </div>
+                    <div class="example" onclick="setExample('σ age > 30 (Employee)')">
+                        σ age > 30 (Employee)
+                    </div>
+                    <div class="example" onclick="setExample('π name ( σ department = \'Engineering\' (Employee) )')">
+                        π name ( σ department = 'Engineering' (Employee) )
+                    </div>
+                    <div class="example" onclick="setExample('∪(Employee, Student)')">
+                        ∪(Employee, Student)
+                    </div>
+                </div>
+
+                <!-- Operator Guide -->
+                <div class="operator-guide">
+                    <h4>🔧 Supported Operators</h4>
+                    <div class="operator">
+                        <span>σ condition (relation)</span>
+                        <span>Selection</span>
+                    </div>
+                    <div class="operator">
+                        <span>π attr1,attr2 (relation)</span>
+                        <span>Projection</span>
+                    </div>
+                    <div class="operator">
+                        <span>∪(rel1, rel2)</span>
+                        <span>Union</span>
+                    </div>
+                    <div class="operator">
+                        <span>−(rel1, rel2)</span>
+                        <span>Difference</span>
+                    </div>
+                    <div class="operator">
+                        <span>×(rel1, rel2)</span>
+                        <span>Cartesian Product</span>
+                    </div>
+                    <div class="operator">
+                        <span>∩(rel1, rel2)</span>
+                        <span>Intersection</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Output -->
+        <div class="right-panel">
+            <div class="panel-header">
+                <span>📊 Output</span>
+                <button class="btn btn-secondary" style="padding: 0.3rem 0.8rem; font-size: 0.8rem;" onclick="showSchema()">
+                    📋 Show Schema
+                </button>
+            </div>
+            <div class="panel-content">
+                <!-- SQL Output -->
+                <div class="output-section">
+                    <h3>
+                        🔍 Generated SQL
+                    </h3>
+                    <div id="sqlOutput" class="sql-output">
+                        -- Your generated SQL will appear here
+                        -- Upload a database or use sample data to get started
+                    </div>
+                </div>
+
+                <!-- Query Results -->
+                <div class="output-section">
+                    <h3>📈 Query Results</h3>
+                    <div id="queryResults" class="results-table">
+                        <div style="padding: 2rem; text-align: center; color: #666;">
+                            No query executed yet
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Database Schema -->
+                <div id="schemaSection" class="output-section" style="display: none;">
+                    <h3>🗂️ Database Schema</h3>
+                    <div id="schemaDisplay" class="schema-display">
+                        Loading schema...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+    <script src="./App.js"></script>
+</body>
+</html>
