@@ -9,43 +9,50 @@ const UNION = "UNION";
 const DIFFERENCE = "DIFFERENCE";
 const CARTESIAN = "CARTESIAN";
 const INTERSECTION = "INTERSECTION";
+const NATURAL_JOIN = "NATURAL_JOIN";
+const THETA_JOIN = "THETA_JOIN";
+const RENAME = "RENAME";
 
-// Initialize SQL.js
+// Initialize SQL.js with better error handling
 async function initSQL() {
   try {
+    // Using a more stable version of SQL.js
     sqlLib = await initSqlJs({
       locateFile: (file) =>
-        `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${file}`,
+        `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${file}`,
     });
     createSampleDatabase();
     showStatus("Sample database loaded successfully", "success");
   } catch (error) {
+    console.error("SQL.js initialization error:", error);
     showStatus("Error initializing SQL.js: " + error.message, "error");
   }
 }
 
-// Create sample database
+// Create comprehensive sample database
 function createSampleDatabase() {
   db = new sqlLib.Database();
 
   // Create Employee table
   db.run(`
-                CREATE TABLE Employee (
-                    id INTEGER PRIMARY KEY,
-                    name TEXT NOT NULL,
-                    age INTEGER,
-                    department TEXT,
-                    salary REAL
-                )
-            `);
+    CREATE TABLE Employee (
+      id INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      age INTEGER,
+      department TEXT,
+      salary REAL
+    )
+  `);
 
-  // Insert sample data
+  // Insert sample employees
   const employees = [
     [1, "Alice", 25, "Engineering", 75000],
     [2, "Bob", 35, "Marketing", 65000],
     [3, "Charlie", 28, "Engineering", 80000],
     [4, "Diana", 32, "HR", 70000],
     [5, "Eve", 40, "Marketing", 85000],
+    [6, "Frank", 45, "Engineering", 95000],
+    [7, "Grace", 29, "HR", 72000],
   ];
 
   employees.forEach((emp) => {
@@ -54,33 +61,34 @@ function createSampleDatabase() {
 
   // Create Department table
   db.run(`
-                CREATE TABLE Department (
-                    name TEXT PRIMARY KEY,
-                    budget REAL,
-                    location TEXT
-                )
-            `);
+    CREATE TABLE Department (
+      name TEXT PRIMARY KEY,
+      budget REAL,
+      location TEXT,
+      manager_id INTEGER
+    )
+  `);
 
   const departments = [
-    ["Engineering", 500000, "Building A"],
-    ["Marketing", 300000, "Building B"],
-    ["HR", 200000, "Building C"],
+    ["Engineering", 500000, "Building A", 1],
+    ["Marketing", 300000, "Building B", 2],
+    ["HR", 200000, "Building C", 4],
   ];
 
   departments.forEach((dept) => {
-    db.run("INSERT INTO Department VALUES (?, ?, ?)", dept);
+    db.run("INSERT INTO Department VALUES (?, ?, ?, ?)", dept);
   });
 
   // Create Student table
   db.run(`
-                CREATE TABLE Student (
-                    student_id INTEGER PRIMARY KEY,
-                    name TEXT,
-                    major TEXT,
-                    gpa REAL,
-                    year INTEGER
-                )
-            `);
+    CREATE TABLE Student (
+      student_id INTEGER PRIMARY KEY,
+      name TEXT,
+      major TEXT,
+      gpa REAL,
+      year INTEGER
+    )
+  `);
 
   const students = [
     [1, "John", "Computer Science", 3.8, 3],
@@ -93,10 +101,31 @@ function createSampleDatabase() {
   students.forEach((student) => {
     db.run("INSERT INTO Student VALUES (?, ?, ?, ?, ?)", student);
   });
+
+  // Create Project table for join examples
+  db.run(`
+    CREATE TABLE Project (
+      project_id INTEGER PRIMARY KEY,
+      project_name TEXT,
+      department TEXT,
+      budget REAL
+    )
+  `);
+
+  const projects = [
+    [1, "Web Portal", "Engineering", 100000],
+    [2, "Mobile App", "Engineering", 150000],
+    [3, "Marketing Campaign", "Marketing", 50000],
+    [4, "HR System", "HR", 75000],
+  ];
+
+  projects.forEach((project) => {
+    db.run("INSERT INTO Project VALUES (?, ?, ?, ?)", project);
+  });
 }
 
-// Manual RA Tokenizer
-class ManualTokenizer {
+// Enhanced Tokenizer with better symbol handling
+class EnhancedTokenizer {
   constructor() {
     this.operatorSymbols = {
       σ: SELECTION,
@@ -105,6 +134,9 @@ class ManualTokenizer {
       "−": DIFFERENCE,
       "×": CARTESIAN,
       "∩": INTERSECTION,
+      "⋈": NATURAL_JOIN,
+      "⋈θ": THETA_JOIN,
+      ρ: RENAME,
     };
   }
 
@@ -121,17 +153,24 @@ class ManualTokenizer {
         continue;
       }
 
+      // Check for theta join symbol (⋈θ)
+      if (char === "⋈" && i + 1 < expression.length && expression[i + 1] === "θ") {
+        tokens.push("⋈θ");
+        i += 2;
+        continue;
+      }
+
       // RA operator symbols
       if (this.operatorSymbols[char]) {
         tokens.push(char);
         i++;
       }
-      // Parentheses and comma
+      // Parentheses, comma, and other delimiters
       else if ("(),".includes(char)) {
         tokens.push(char);
         i++;
       }
-      // Numbers
+      // Numbers (including decimals)
       else if (/\d/.test(char)) {
         let num = "";
         while (i < expression.length && /[\d.]/.test(expression[i])) {
@@ -140,7 +179,7 @@ class ManualTokenizer {
         }
         tokens.push(num);
       }
-      // Identifiers
+      // Identifiers and keywords
       else if (/[a-zA-Z_]/.test(char)) {
         let identifier = "";
         while (i < expression.length && /[a-zA-Z0-9_]/.test(expression[i])) {
@@ -152,14 +191,14 @@ class ManualTokenizer {
       // Comparison operators
       else if (">=<!".includes(char)) {
         let op = char;
-        if (i + 1 < expression.length && expression[i + 1] === "=") {
-          op += "=";
+        if (i + 1 < expression.length && "=".includes(expression[i + 1])) {
+          op += expression[i + 1];
           i++;
         }
         tokens.push(op);
         i++;
       }
-      // String literals
+      // String literals with proper quote handling
       else if ("\"'".includes(char)) {
         const quote = char;
         let stringLiteral = quote;
@@ -174,6 +213,16 @@ class ManualTokenizer {
         }
         tokens.push(stringLiteral);
       }
+      // Logical operators
+      else if (char === "&" || char === "|") {
+        if (i + 1 < expression.length && expression[i + 1] === char) {
+          tokens.push(char + char); // && or ||
+          i += 2;
+        } else {
+          tokens.push(char);
+          i++;
+        }
+      }
       // Other characters
       else {
         tokens.push(char);
@@ -185,103 +234,171 @@ class ManualTokenizer {
   }
 }
 
-// Manual RA Parser
-class ManualParser {
+// Enhanced Parser with better error handling and support for more operations
+class EnhancedParser {
   constructor() {
-    this.tokenizer = new ManualTokenizer();
+    this.tokenizer = new EnhancedTokenizer();
     this.tokens = [];
     this.position = 0;
+
+    this.binaryOperators = {
+      "∪": UNION,
+      "−": DIFFERENCE,
+      "×": CARTESIAN,
+      "∩": INTERSECTION,
+      "⋈": NATURAL_JOIN,
+      "⋈θ": THETA_JOIN,
+    };
   }
 
   parse(expression) {
+    if (!expression || expression.trim() === "") {
+      throw new Error("Empty expression provided");
+    }
+    
     this.tokens = this.tokenizer.tokenize(expression);
     this.position = 0;
-    return this.parseExpression();
+    
+    if (this.tokens.length === 0) {
+      throw new Error("No valid tokens found in expression");
+    }
+    
+    const result = this.parseExpression();
+    
+    // Check if there are unused tokens
+    if (this.position < this.tokens.length) {
+      throw new Error(`Unexpected token '${this.currentToken()}' at position ${this.position}`);
+    }
+    
+    return result;
   }
 
   currentToken() {
-    if (this.position < this.tokens.length) {
-      return this.tokens[this.position];
-    }
-    return null;
+    return this.position < this.tokens.length ? this.tokens[this.position] : null;
   }
 
   consumeToken() {
-    const token = this.currentToken();
-    if (token) {
+    if (this.position < this.tokens.length) {
       this.position++;
     }
-    return token;
+    return this.tokens[this.position - 1];
+  }
+
+  peekToken(offset = 1) {
+    const pos = this.position + offset;
+    return pos < this.tokens.length ? this.tokens[pos] : null;
   }
 
   parseExpression() {
+    let leftNode = this.parsePrimaryExpression();
+
+    // Handle infix binary operators
+    while (this.currentToken() && this.binaryOperators[this.currentToken()]) {
+      const operatorToken = this.consumeToken();
+      const operatorType = this.binaryOperators[operatorToken];
+      const rightNode = this.parsePrimaryExpression();
+
+      leftNode = {
+        operator: operatorType,
+        leftChild: leftNode,
+        rightChild: rightNode,
+        operatorSymbol: operatorToken
+      };
+    }
+
+    return leftNode;
+  }
+
+  parsePrimaryExpression() {
     const token = this.currentToken();
 
     if (!token) {
-      throw new Error("Empty expression");
+      throw new Error("Unexpected end of expression");
     }
 
-    // Check operators
     if (token === "σ") {
       return this.parseSelection();
     } else if (token === "π") {
       return this.parseProjection();
-    } else if (token === "∪") {
-      return this.parseBinaryOperation(UNION);
-    } else if (token === "−") {
-      return this.parseBinaryOperation(DIFFERENCE);
-    } else if (token === "×") {
-      return this.parseBinaryOperation(CARTESIAN);
-    } else if (token === "∩") {
-      return this.parseBinaryOperation(INTERSECTION);
+    } else if (token === "ρ") {
+      return this.parseRename();
     } else if (token === "(") {
-      // Parenthesized expression
-      this.consumeToken(); // consume '('
+      this.consumeToken(); // Consume '('
       const node = this.parseExpression();
-      if (this.currentToken() === ")") {
-        this.consumeToken(); // consume ')'
+      if (this.currentToken() !== ")") {
+        throw new Error("Expected ')' to close parenthesized expression");
       }
+      this.consumeToken(); // Consume ')'
       return node;
+    } else if (this.binaryOperators[token]) {
+      return this.parseBinaryOperation();
     } else {
-      // Relation name
+      // Must be a relation name
       const relation = this.consumeToken();
+      if (this.binaryOperators[relation] || ["σ", "π", "ρ", "(", ")"].includes(relation)) {
+        throw new Error(`Unexpected token '${relation}', expected a relation name`);
+      }
       return { relation: relation };
     }
   }
 
+  parseBinaryOperation() {
+    const operatorToken = this.consumeToken();
+    const operatorType = this.binaryOperators[operatorToken];
+    
+    if (this.currentToken() !== "(") {
+      throw new Error(`Expected '(' after binary operator ${operatorToken}`);
+    }
+    this.consumeToken(); // consume '('
+    
+    const leftChild = this.parseExpression();
+    
+    if (this.currentToken() !== ",") {
+      throw new Error(`Expected ',' in binary operation ${operatorToken}`);
+    }
+    this.consumeToken(); // consume ','
+    
+    const rightChild = this.parseExpression();
+    
+    if (this.currentToken() !== ")") {
+      throw new Error(`Expected ')' to close binary operation ${operatorToken}`);
+    }
+    this.consumeToken(); // consume ')'
+    
+    return {
+      operator: operatorType,
+      leftChild: leftChild,
+      rightChild: rightChild,
+      operatorSymbol: operatorToken
+    };
+  }
+
   parseSelection() {
-    this.consumeToken(); // consume 'σ'
-
-    // Parse condition until '('
-    const conditionParts = [];
+    this.consumeToken(); // Consume 'σ'
+    
+    // Parse condition until we hit opening parenthesis
+    const conditionTokens = [];
     while (this.currentToken() && this.currentToken() !== "(") {
-      conditionParts.push(this.consumeToken());
+      conditionTokens.push(this.consumeToken());
     }
-
-    const condition = conditionParts.join(" ");
-
-    // Parse relation
-    if (this.currentToken() === "(") {
-      this.consumeToken(); // consume '('
-      const child = this.parseExpression();
-      if (this.currentToken() === ")") {
-        this.consumeToken(); // consume ')'
-      }
-
-      return {
-        operator: SELECTION,
-        condition: condition,
-        leftChild: child,
-      };
-    } else {
-      throw new Error("Expected '(' after selection condition");
+    
+    if (conditionTokens.length === 0) {
+      throw new Error("Selection operator requires a condition");
     }
+    
+    const condition = conditionTokens.join(" ").trim();
+    const child = this.parsePrimaryExpression();
+
+    return {
+      operator: SELECTION,
+      condition: condition,
+      leftChild: child,
+    };
   }
 
   parseProjection() {
-    this.consumeToken(); // consume 'π'
-
-    // Parse attributes until '('
+    this.consumeToken(); // Consume 'π'
+    
     const attributes = [];
     while (this.currentToken() && this.currentToken() !== "(") {
       const token = this.consumeToken();
@@ -289,126 +406,238 @@ class ManualParser {
         attributes.push(token);
       }
     }
-
-    // Parse relation
-    if (this.currentToken() === "(") {
-      this.consumeToken(); // consume '('
-      const child = this.parseExpression();
-      if (this.currentToken() === ")") {
-        this.consumeToken(); // consume ')'
-      }
-
-      return {
-        operator: PROJECTION,
-        attributes: attributes,
-        leftChild: child,
-      };
-    } else {
-      throw new Error("Expected '(' after projection attributes");
+    
+    if (attributes.length === 0) {
+      throw new Error("Projection operator requires at least one attribute");
     }
+
+    const child = this.parsePrimaryExpression();
+
+    return {
+      operator: PROJECTION,
+      attributes: attributes,
+      leftChild: child,
+    };
   }
 
-  parseBinaryOperation(operatorType) {
-    this.consumeToken(); // consume operator
-
-    if (this.currentToken() === "(") {
-      this.consumeToken(); // consume '('
-
-      const left = this.parseExpression();
-
-      if (this.currentToken() === ",") {
-        this.consumeToken(); // consume ','
+  parseRename() {
+    this.consumeToken(); // Consume 'ρ'
+    
+    // Parse new name and optional attribute mappings
+    const renameTokens = [];
+    while (this.currentToken() && this.currentToken() !== "(") {
+      const token = this.consumeToken();
+      if (token !== ",") {
+        renameTokens.push(token);
       }
-
-      const right = this.parseExpression();
-
-      if (this.currentToken() === ")") {
-        this.consumeToken(); // consume ')'
-      }
-
-      return {
-        operator: operatorType,
-        leftChild: left,
-        rightChild: right,
-      };
-    } else {
-      throw new Error("Expected '(' after binary operator");
     }
+    
+    if (renameTokens.length === 0) {
+      throw new Error("Rename operator requires new relation name");
+    }
+
+    const child = this.parsePrimaryExpression();
+
+    return {
+      operator: RENAME,
+      newName: renameTokens[0],
+      attributes: renameTokens.slice(1),
+      leftChild: child,
+    };
   }
 }
 
-// Manual RA to SQL Converter
-class ManualRAToSQLConverter {
+// Enhanced RA to SQL Converter with better SQL generation
+class EnhancedRAToSQLConverter {
   constructor() {
-    this.parser = new ManualParser();
+    this.parser = new EnhancedParser();
+    this.aliasCounter = 0;
   }
 
   convert(raExpression) {
-    const ast = this.parser.parse(raExpression);
-    return this.convertNode(ast);
+    try {
+      this.aliasCounter = 0;
+      const ast = this.parser.parse(raExpression);
+      const sql = this.convertNode(ast);
+      
+      // Clean up and format the SQL
+      return this.formatSQL(sql);
+    } catch (error) {
+      throw new Error(`Conversion failed: ${error.message}`);
+    }
+  }
+
+  getNextAlias() {
+    return `t${++this.aliasCounter}`;
+  }
+
+  formatSQL(sql) {
+    return sql
+      .replace(/\s+/g, ' ')
+      .replace(/\(\s+/g, '(')
+      .replace(/\s+\)/g, ')')
+      .trim();
   }
 
   convertNode(node) {
-    // Base case: just a relation name
+    if (!node) {
+      throw new Error("Invalid node in AST");
+    }
+
+    // Base case: relation name
     if (!node.operator) {
+      if (!node.relation) {
+        throw new Error("Invalid relation node");
+      }
       return node.relation;
     }
 
-    // Selection
-    if (node.operator === SELECTION) {
-      let childSQL = this.convertNode(node.leftChild);
-      if (node.leftChild.operator) {
-        childSQL = "(" + childSQL + ")";
-      }
-      return "SELECT * FROM " + childSQL + " WHERE " + node.condition;
+    switch (node.operator) {
+      case SELECTION:
+        return this.convertSelection(node);
+      case PROJECTION:
+        return this.convertProjection(node);
+      case UNION:
+        return this.convertUnion(node);
+      case DIFFERENCE:
+        return this.convertDifference(node);
+      case INTERSECTION:
+        return this.convertIntersection(node);
+      case CARTESIAN:
+        return this.convertCartesian(node);
+      case NATURAL_JOIN:
+        return this.convertNaturalJoin(node);
+      case THETA_JOIN:
+        return this.convertThetaJoin(node);
+      case RENAME:
+        return this.convertRename(node);
+      default:
+        throw new Error(`Unsupported operator: ${node.operator}`);
+    }
+  }
+
+  convertSelection(node) {
+    let childSQL = this.convertNode(node.leftChild);
+    
+    if (node.leftChild.operator) {
+      const alias = this.getNextAlias();
+      childSQL = `(${childSQL}) AS ${alias}`;
+    }
+    
+    // Clean up condition (remove quotes if they're around the whole condition)
+    let condition = node.condition;
+    if (condition.startsWith('"') && condition.endsWith('"')) {
+      condition = condition.slice(1, -1);
+    }
+    if (condition.startsWith("'") && condition.endsWith("'")) {
+      condition = condition.slice(1, -1);
+    }
+    
+    return `SELECT * FROM ${childSQL} WHERE ${condition}`;
+  }
+
+  convertProjection(node) {
+    let childSQL = this.convertNode(node.leftChild);
+    const attrList = node.attributes.join(", ");
+
+    if (node.leftChild.operator) {
+      const alias = this.getNextAlias();
+      childSQL = `(${childSQL}) AS ${alias}`;
     }
 
-    // Projection
-    else if (node.operator === PROJECTION) {
-      let childSQL = this.convertNode(node.leftChild);
-      const attrList = node.attributes.join(", ");
+    return `SELECT ${attrList} FROM ${childSQL}`;
+  }
 
-      if (node.leftChild.operator) {
-        childSQL = "(" + childSQL + ")";
-      }
+  convertUnion(node) {
+    return this.convertSetOperation(node, "UNION");
+  }
 
-      return "SELECT " + attrList + " FROM " + childSQL;
+  convertDifference(node) {
+    return this.convertSetOperation(node, "EXCEPT");
+  }
+
+  convertIntersection(node) {
+    return this.convertSetOperation(node, "INTERSECT");
+  }
+
+  convertSetOperation(node, sqlOperator) {
+    let leftSQL = this.convertNode(node.leftChild);
+    let rightSQL = this.convertNode(node.rightChild);
+
+    // Ensure both sides are SELECT statements
+    if (!node.leftChild.operator) {
+      leftSQL = `SELECT * FROM ${leftSQL}`;
+    }
+    if (!node.rightChild.operator) {
+      rightSQL = `SELECT * FROM ${rightSQL}`;
     }
 
-    // Binary operations
-    else if (node.operator === UNION) {
-      const leftSQL = this.convertNode(node.leftChild);
-      const rightSQL = this.convertNode(node.rightChild);
-      return "(" + leftSQL + ") UNION (" + rightSQL + ")";
-    } else if (node.operator === DIFFERENCE) {
-      const leftSQL = this.convertNode(node.leftChild);
-      const rightSQL = this.convertNode(node.rightChild);
-      return "(" + leftSQL + ") EXCEPT (" + rightSQL + ")";
-    } else if (node.operator === CARTESIAN) {
-      let leftSQL = this.convertNode(node.leftChild);
-      let rightSQL = this.convertNode(node.rightChild);
+    return `(${leftSQL}) ${sqlOperator} (${rightSQL})`;
+  }
 
-      // Add parentheses only if the child is a complex subquery
-      if (node.leftChild.operator) {
-        leftSQL = "(" + leftSQL + ")";
-      }
-      if (node.rightChild.operator) {
-        rightSQL = "(" + rightSQL + ")";
-      }
+  convertCartesian(node) {
+    let leftSQL = this.convertNode(node.leftChild);
+    let rightSQL = this.convertNode(node.rightChild);
 
-      return "SELECT * FROM " + leftSQL + " CROSS JOIN " + rightSQL;
-    } else if (node.operator === INTERSECTION) {
-      const leftSQL = this.convertNode(node.leftChild);
-      const rightSQL = this.convertNode(node.rightChild);
-      return "(" + leftSQL + ") INTERSECT (" + rightSQL + ")";
+    if (node.leftChild.operator) {
+      const alias = this.getNextAlias();
+      leftSQL = `(${leftSQL}) AS ${alias}`;
+    }
+    if (node.rightChild.operator) {
+      const alias = this.getNextAlias();
+      rightSQL = `(${rightSQL}) AS ${alias}`;
+    }
+
+    return `SELECT * FROM ${leftSQL} CROSS JOIN ${rightSQL}`;
+  }
+
+  convertNaturalJoin(node) {
+    let leftSQL = this.convertNode(node.leftChild);
+    let rightSQL = this.convertNode(node.rightChild);
+
+    if (node.leftChild.operator) {
+      const alias = this.getNextAlias();
+      leftSQL = `(${leftSQL}) AS ${alias}`;
+    }
+    if (node.rightChild.operator) {
+      const alias = this.getNextAlias();
+      rightSQL = `(${rightSQL}) AS ${alias}`;
+    }
+
+    return `SELECT * FROM ${leftSQL} NATURAL JOIN ${rightSQL}`;
+  }
+
+  convertThetaJoin(node) {
+    // For theta join, we need to extract the condition from the context
+    // This is a simplified implementation
+    let leftSQL = this.convertNode(node.leftChild);
+    let rightSQL = this.convertNode(node.rightChild);
+
+    if (node.leftChild.operator) {
+      const alias = this.getNextAlias();
+      leftSQL = `(${leftSQL}) AS ${alias}`;
+    }
+    if (node.rightChild.operator) {
+      const alias = this.getNextAlias();
+      rightSQL = `(${rightSQL}) AS ${alias}`;
+    }
+
+    return `SELECT * FROM ${leftSQL} INNER JOIN ${rightSQL} ON 1=1`;
+  }
+
+  convertRename(node) {
+    let childSQL = this.convertNode(node.leftChild);
+    
+    if (node.leftChild.operator) {
+      return `(${childSQL}) AS ${node.newName}`;
     } else {
-      throw new Error("Unsupported operator: " + node.operator);
+      return `(SELECT * FROM ${childSQL}) AS ${node.newName}`;
     }
   }
 }
 
 // Initialize converter
-const converter = new ManualRAToSQLConverter();
+const converter = new EnhancedRAToSQLConverter();
 
 // File upload handler
 document.getElementById("dbFile").addEventListener("change", function (event) {
@@ -433,7 +662,7 @@ async function loadDatabaseFile(file) {
   }
 }
 
-// Convert RA expression to SQL
+// Convert RA expression to SQL with enhanced error handling
 function convertExpression() {
   const raInput = document.getElementById("raInput").value.trim();
 
@@ -447,76 +676,103 @@ function convertExpression() {
     document.getElementById("sqlOutput").textContent = sql;
     showStatus("Expression converted successfully", "success");
   } catch (error) {
-    document.getElementById("sqlOutput").textContent =
-      "-- Error: " + error.message;
-    showStatus("Conversion error: " + error.message, "error");
+    console.error("Conversion error:", error);
+    document.getElementById("sqlOutput").textContent = `-- Error: ${error.message}`;
+    showEnhancedError(error, raInput);
   }
 }
 
-// Execute SQL query
-function executeQuery() {
-  if (!db) {
-    showStatus("No database loaded", "error");
-    return;
-  }
+// Enhanced SQL execution with better error handling
+// function executeQuery() {
+//   if (!db) {
+//     showStatus("No database loaded", "error");
+//     return;
+//   }
 
-  const sqlOutput = document.getElementById("sqlOutput").textContent.trim();
+//   let sqlQuery = document.getElementById("sqlOutput").textContent;
+  
+//   // Clean up the query - remove comment lines and trim
+//   sqlQuery = sqlQuery.replace(/^--.*$/gm, '').trim();
+  
+//   if (!sqlQuery || sqlQuery === '') {
+//     showStatus("Please convert an RA expression first", "error");
+//     return;
+//   }
 
-  if (!sqlOutput || sqlOutput.startsWith("--")) {
-    showStatus("Please convert an RA expression first", "error");
-    return;
-  }
+//   console.log("Executing SQL:", sqlQuery);
 
-  try {
-    const results = db.exec(sqlOutput);
-    displayQueryResults(results);
-    showStatus("Query executed successfully", "success");
-  } catch (error) {
-    showStatus("Execution error: " + error.message, "error");
-    document.getElementById(
-      "queryResults"
-    ).innerHTML = `<div class="error">Execution Error: ${error.message}</div>`;
-  }
-}
+//   try {
+//     // Use prepared statement for better error handling
+//     const stmt = db.prepare(sqlQuery);
+//     const results = [];
+    
+//     while (stmt.step()) {
+//       const row = stmt.getAsObject();
+//       results.push(row);
+//     }
+    
+//     stmt.free();
 
-// Display query results
-function displayQueryResults(results) {
-  const container = document.getElementById("queryResults");
+//     if (results.length === 0) {
+//       document.getElementById("queryResults").innerHTML = 
+//         '<div style="padding: 2rem; text-align: center; color: #666;">Query executed successfully, but returned no results.</div>';
+//       showStatus("Query executed successfully (no results)", "success");
+//     } else {
+//       displayQueryResults(results);
+//       showStatus(`Query executed successfully! (${results.length} rows)`, "success");
+//     }
+//   } catch (error) {
+//     console.error("SQL Execution Error:", error);
+//     showStatus("Execution error: " + error.message, "error");
+//     document.getElementById("queryResults").innerHTML = 
+//       `<div class="error">Execution Error: ${error.message}<br><br>SQL Query: <code>${sqlQuery}</code></div>`;
+//   }
+// }
 
-  if (!results || results.length === 0) {
-    container.innerHTML =
-      '<div style="padding: 2rem; text-align: center; color: #666;">No results found</div>';
-    return;
-  }
+// // Enhanced result display
+// function displayQueryResults(results) {
+//   const container = document.getElementById("queryResults");
 
-  const result = results[0];
-  const columns = result.columns;
-  const values = result.values;
+//   if (!results || results.length === 0) {
+//     container.innerHTML =
+//       '<div style="padding: 2rem; text-align: center; color: #666;">Query executed successfully, but returned no results.</div>';
+//     return;
+//   }
 
-  let html = '<div class="table-container"><table>';
+//   // Get column names from the first result object
+//   const columns = Object.keys(results[0]);
+  
+//   if (columns.length === 0) {
+//     container.innerHTML =
+//       '<div style="padding: 2rem; text-align: center; color: #666;">Query executed successfully, but returned no columns.</div>';
+//     return;
+//   }
 
-  // Header
-  html += "<thead><tr>";
-  columns.forEach((col) => {
-    html += `<th>${col}</th>`;
-  });
-  html += "</tr></thead>";
+//   let html = '<div class="table-container"><table>';
 
-  // Rows
-  html += "<tbody>";
-  values.forEach((row) => {
-    html += "<tr>";
-    row.forEach((cell) => {
-      html += `<td>${cell || ""}</td>`;
-    });
-    html += "</tr>";
-  });
-  html += "</tbody></table></div>";
+//   // Table Header
+//   html += "<thead><tr>";
+//   columns.forEach((col) => {
+//     html += `<th>${col}</th>`;
+//   });
+//   html += "</tr></thead>";
 
-  container.innerHTML = html;
-}
+//   // Table Rows
+//   html += "<tbody>";
+//   results.forEach((row) => {
+//     html += "<tr>";
+//     columns.forEach((col) => {
+//       const cellValue = row[col];
+//       html += `<td>${cellValue !== null && cellValue !== undefined ? cellValue : ""}</td>`;
+//     });
+//     html += "</tr>";
+//   });
+//   html += "</tbody></table></div>";
 
-// Update database schema display
+//   container.innerHTML = html;
+// }
+
+// Rest of the functions remain the same...
 function updateSchema() {
   if (!db) return;
 
@@ -549,13 +805,11 @@ function updateSchema() {
 
     schemaDisplay.innerHTML = html || "<div>No tables found</div>";
   } catch (error) {
-    document.getElementById(
-      "schemaDisplay"
-    ).innerHTML = `<div class="error">Error loading schema: ${error.message}</div>`;
+    document.getElementById("schemaDisplay").innerHTML = 
+      `<div class="error">Error loading schema: ${error.message}</div>`;
   }
 }
 
-// Show/hide schema
 function showSchema() {
   const schemaSection = document.getElementById("schemaSection");
   if (schemaSection.style.display === "none") {
@@ -566,43 +820,87 @@ function showSchema() {
   }
 }
 
-// Set example expression
 function setExample(example) {
   document.getElementById("raInput").value = example;
   convertExpression();
 }
 
-// Clear all inputs and outputs
 function clearAll() {
   document.getElementById("raInput").value = "";
-  document.getElementById("sqlOutput").textContent =
+  document.getElementById("sqlOutput").textContent = 
     "-- Your generated SQL will appear here";
-  document.getElementById("queryResults").innerHTML =
+  document.getElementById("queryResults").innerHTML = 
     '<div style="padding: 2rem; text-align: center; color: #666;">No query executed yet</div>';
   document.getElementById("schemaSection").style.display = "none";
 }
 
-// Show status messages
 function showStatus(message, type) {
   const dbStatus = document.getElementById("dbStatus");
   const className = type === "success" ? "success" : "error";
   dbStatus.innerHTML = `<div class="${className}">${message}</div>`;
 
-  // Clear status after 5 seconds
   setTimeout(() => {
     dbStatus.innerHTML = "";
   }, 5000);
 }
 
+function showEnhancedError(error, raExpression) {
+  let suggestion = "";
+
+  if (error.message.includes("Empty expression")) {
+    suggestion = "Try: π name,age (Employee)";
+  } else if (error.message.includes("Expected")) {
+    suggestion = "Check parentheses and operator syntax";
+  } else if (error.message.includes("no such table")) {
+    suggestion = "Available tables: Employee, Department, Student, Project";
+  } else if (error.message.includes("condition")) {
+    suggestion = "Selection format: σ condition (relation), e.g., σ age > 30 (Employee)";
+  } else if (error.message.includes("attribute")) {
+    suggestion = "Projection format: π attr1,attr2 (relation), e.g., π name,age (Employee)";
+  }
+
+  const errorMsg = error.message + (suggestion ? `\nSuggestion: ${suggestion}` : "");
+  showStatus(errorMsg, "error");
+}
+
+// Setup drag and drop for database files
+function setupDragDrop() {
+  const fileUpload = document.querySelector(".file-upload");
+
+  fileUpload.addEventListener("dragover", function (e) {
+    e.preventDefault();
+    this.style.borderColor = "#00f2fe";
+    this.style.background = 
+      "linear-gradient(135deg, rgba(79, 172, 254, 0.15) 0%, rgba(0, 242, 254, 0.15) 100%)";
+  });
+
+  fileUpload.addEventListener("dragleave", function (e) {
+    e.preventDefault();
+    this.style.borderColor = "#4facfe";
+    this.style.background = 
+      "linear-gradient(135deg, rgba(79, 172, 254, 0.05) 0%, rgba(0, 242, 254, 0.05) 100%)";
+  });
+
+  fileUpload.addEventListener("drop", function (e) {
+    e.preventDefault();
+    this.style.borderColor = "#4facfe";
+    this.style.background = 
+      "linear-gradient(135deg, rgba(79, 172, 254, 0.05) 0%, rgba(0, 242, 254, 0.05) 100%)";
+
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      loadDatabaseFile(files[0]);
+    }
+  });
+}
+
 // Keyboard shortcuts
 document.addEventListener("keydown", function (event) {
-  // Ctrl+Enter to convert
   if (event.ctrlKey && event.key === "Enter") {
     event.preventDefault();
     convertExpression();
   }
 
-  // Ctrl+Shift+Enter to execute
   if (event.ctrlKey && event.shiftKey && event.key === "Enter") {
     event.preventDefault();
     executeQuery();
@@ -618,84 +916,9 @@ document.getElementById("raInput").addEventListener("input", function () {
 // Initialize application
 window.addEventListener("load", function () {
   initSQL();
-
-  // Add helpful tooltips
-  document.getElementById("raInput").addEventListener("focus", function () {
-    showStatus(
-      "Tip: Use Ctrl+Enter to convert, Ctrl+Shift+Enter to execute",
-      "success"
-    );
-  });
-});
-
-// Add sample data preview on load
-function showSampleDataPreview() {
-  setTimeout(() => {
-    if (db) {
-      try {
-        const results = db.exec(
-          "SELECT name, age, department FROM Employee LIMIT 3"
-        );
-        if (results && results[0]) {
-          console.log("Sample data loaded:", results[0].values);
-        }
-      } catch (error) {
-        console.log("Error loading sample preview:", error);
-      }
-    }
-  }, 1000);
-}
-
-// Enhanced error handling with suggestions
-function showEnhancedError(error, raExpression) {
-  let suggestion = "";
-
-  if (error.message.includes("Empty expression")) {
-    suggestion = "Try: π name,age (Employee)";
-  } else if (error.message.includes("Expected")) {
-    suggestion = "Check parentheses and operator syntax";
-  } else if (error.message.includes("no such table")) {
-    suggestion = "Available tables: Employee, Department, Student";
-  }
-
-  const errorMsg =
-    error.message + (suggestion ? "\nSuggestion: " + suggestion : "");
-  showStatus(errorMsg, "error");
-}
-
-// Add drag and drop for database files
-function setupDragDrop() {
-  const fileUpload = document.querySelector(".file-upload");
-
-  fileUpload.addEventListener("dragover", function (e) {
-    e.preventDefault();
-    this.style.borderColor = "#00f2fe";
-    this.style.background =
-      "linear-gradient(135deg, rgba(79, 172, 254, 0.15) 0%, rgba(0, 242, 254, 0.15) 100%)";
-  });
-
-  fileUpload.addEventListener("dragleave", function (e) {
-    e.preventDefault();
-    this.style.borderColor = "#4facfe";
-    this.style.background =
-      "linear-gradient(135deg, rgba(79, 172, 254, 0.05) 0%, rgba(0, 242, 254, 0.05) 100%)";
-  });
-
-  fileUpload.addEventListener("drop", function (e) {
-    e.preventDefault();
-    this.style.borderColor = "#4facfe";
-    this.style.background =
-      "linear-gradient(135deg, rgba(79, 172, 254, 0.05) 0%, rgba(0, 242, 254, 0.05) 100%)";
-
-    const files = e.dataTransfer.files;
-    if (files.length > 0) {
-      loadDatabaseFile(files[0]);
-    }
-  });
-}
-
-// Initialize drag and drop
-window.addEventListener("load", function () {
   setupDragDrop();
-  showSampleDataPreview();
+
+  document.getElementById("raInput").addEventListener("focus", function () {
+    showStatus("Tip: Use Ctrl+Enter to convert, Ctrl+Shift+Enter to execute", "success");
+  });
 });

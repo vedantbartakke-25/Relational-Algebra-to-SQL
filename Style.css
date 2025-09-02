@@ -1,5 +1,5 @@
 /*======================================================
-  STYLE.CSS - RA to SQL Converter Professional DARK Theme (Brighter Borders)
+  STYLE.CSS - RA to SQL Converter Professional DARK Theme (Updated Layout)
 ========================================================*/
 
 /* 1. Global Styles & Dark Theme Variables
@@ -8,17 +8,17 @@
     --primary-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     --code-font: 'SF Mono', 'Consolas', 'Menlo', monospace;
     
-    /* Dark Theme Palette */
-    --background-color: #1a202c; /* Very Dark Blue/Gray */
-    --panel-background: #2d3748; /* Dark Blue/Gray */
-    --primary-color: #63b3ed;    /* Brighter Blue for Contrast */
-    --primary-color-dark: #4299e1; /* Slightly Darker Blue for Hover */
-    --text-primary: #e2e8f0;      /* Light Gray for Main Text */
-    --text-secondary: #a0aec0;    /* Medium Gray for Subtitles */
-    --border-color: #63b3ed;      /* Brighter Blue Border */ /* <-- CHANGED */
+    /* Dark Theme Palette (Unchanged) */
+    --background-color: #1a202c; 
+    --panel-background: #2d3748;
+    --primary-color: #63b3ed;
+    --primary-color-dark: #4299e1;
+    --text-primary: #e2e8f0;
+    --text-secondary: #a0aec0;
+    --border-color: #63b3ed;
     --shadow-color: rgba(0, 0, 0, 0.2);
-    --hover-color: #4a5568;       /* Subtle Hover Background */
-    --dashed-border-color: #a7f3d0; /* A vibrant light green for dashed borders */ /* <-- NEW */
+    --hover-color: #4a5568;
+    --dashed-border-color: #a7f3d0;
 
     --border-radius-md: 8px;
     --border-radius-lg: 12px;
@@ -30,46 +30,59 @@
     box-sizing: border-box;
 }
 
+html, body {
+    height: 100%;
+    overflow: hidden; /* Prevent body scroll, panels will scroll instead */
+}
+
 body {
     font-family: var(--primary-font);
     background-color: var(--background-color);
     color: var(--text-primary);
     line-height: 1.6;
+    display: flex;
+    flex-direction: column;
 }
 
 /* 2. Main Layout & Header
 -------------------------------------------------*/
 .header {
-    padding: 1.5rem 2rem;
+    padding: 1.5rem 2.5rem; /* Increased horizontal padding */
     background-color: var(--panel-background);
-    border-bottom: 1px solid var(--border-color); /* Uses new --border-color */
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0; /* Prevent header from shrinking */
 }
 
 .header h1 {
-    font-size: 1.75rem;
+    font-size: 2rem; /* Increased font size for emphasis */
     font-weight: 600;
 }
 
 .header p {
-    font-size: 1rem;
+    font-size: 1.1rem; /* Slightly larger subtitle */
     color: var(--text-secondary);
 }
 
 .main-container {
     display: flex;
-    gap: 1.5rem;
-    padding: 1.5rem;
-    align-items: flex-start;
+    gap: 2rem; /* Increased gap for better separation */
+    padding: 2rem; /* Increased padding around panels */
+    align-items: stretch; /* Make panels equal height */
+    flex-grow: 1; /* Allow container to fill remaining vertical space */
+    height: 0; /* Fix for flex-grow in some browsers */
 }
 
 .left-panel,
 .right-panel {
     flex: 1;
     background-color: var(--panel-background);
-    border: 1px solid var(--border-color); /* Uses new --border-color */
+    border: 1px solid var(--border-color);
     border-radius: var(--border-radius-lg);
     box-shadow: 0 4px 12px var(--shadow-color);
-    min-width: 0; /* Prevents flexbox overflow */
+    min-width: 0;
+    display: flex; /* Enable flex for panel layout */
+    flex-direction: column; /* Stack header and content vertically */
+    overflow: hidden; /* Clip content within rounded borders */
 }
 
 /* 3. Panel Shared Styles
@@ -79,19 +92,21 @@ body {
     justify-content: space-between;
     align-items: center;
     padding: 1rem 1.5rem;
-    border-bottom: 1px solid var(--border-color); /* Uses new --border-color */
-    font-size: 1.1rem;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 1.2rem; /* Slightly larger panel titles */
     font-weight: 600;
+    flex-shrink: 0; /* Prevent panel header from shrinking */
 }
 
 .panel-content {
     padding: 1.5rem;
-    overflow-y: auto;
+    overflow-y: auto; /* Enable vertical scrolling within panel content */
+    flex-grow: 1; /* Allow content to fill panel space */
 }
 
 .input-section,
 .output-section {
-    margin-bottom: 2rem;
+    margin-bottom: 2.5rem; /* Increased margin for better section separation */
 }
 
 .input-section:last-child,
@@ -115,18 +130,18 @@ h4 {
 /* 4. Left Panel: Input Elements
 -------------------------------------------------*/
 .file-upload {
-    border: 2px dashed var(--dashed-border-color); /* <-- CHANGED to new dashed border color */
+    border: 2px dashed var(--dashed-border-color);
     border-radius: var(--border-radius-md);
-    padding: 1.5rem;
+    padding: 2rem; /* Increased padding */
     text-align: center;
-    background-color: rgba(167, 243, 208, 0.05); /* Subtle tint based on dashed-border-color */ /* <-- CHANGED */
+    background-color: rgba(167, 243, 208, 0.05);
     cursor: pointer;
     transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .file-upload:hover {
-    border-color: var(--dashed-border-color); /* <-- CHANGED */
-    background-color: rgba(167, 243, 208, 0.1); /* <-- CHANGED */
+    border-color: var(--dashed-border-color);
+    background-color: rgba(167, 243, 208, 0.1);
 }
 
 .file-upload input {
@@ -139,13 +154,13 @@ h4 {
 
 #raInput {
     width: 100%;
-    min-height: 120px;
+    min-height: 200px; /* Increased default height */
     padding: 1rem;
     font-family: var(--code-font);
-    font-size: 0.95rem;
+    font-size: 1rem; /* Slightly larger font */
     background-color: var(--background-color);
     color: var(--text-primary);
-    border: 1px solid var(--border-color); /* Uses new --border-color */
+    border: 1px solid var(--border-color);
     border-radius: var(--border-radius-md);
     resize: vertical;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -160,13 +175,13 @@ h4 {
 .button-group {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 1rem;
+    gap: 1rem; /* Increased gap */
+    margin-top: 1.5rem; /* Increased margin */
 }
 
 .btn {
-    padding: 0.6rem 1.2rem;
-    font-size: 0.9rem;
+    padding: 0.75rem 1.5rem; /* Increased button size */
+    font-size: 0.95rem; /* Slightly larger button text */
     font-weight: 600;
     border: 1px solid transparent;
     border-radius: var(--border-radius-md);
@@ -176,7 +191,7 @@ h4 {
 
 .btn-primary {
     background-color: var(--primary-color);
-    color: #1a202c; /* Dark text for contrast on bright button */
+    color: #1a202c;
 }
 
 .btn-primary:hover {
@@ -188,7 +203,7 @@ h4 {
 .btn-secondary {
     background-color: var(--panel-background);
     color: var(--text-primary);
-    border-color: var(--border-color); /* Uses new --border-color */
+    border-color: var(--border-color);
 }
 
 .btn-secondary:hover {
@@ -198,7 +213,7 @@ h4 {
 
 .examples,
 .operator-guide {
-    margin-top: 2rem;
+    margin-top: 2.5rem;
 }
 
 .example,
@@ -207,8 +222,8 @@ h4 {
     justify-content: space-between;
     font-family: var(--code-font);
     background-color: var(--background-color);
-    padding: 0.6rem 0.8rem;
-    margin-bottom: 0.5rem;
+    padding: 0.8rem 1rem; /* Increased padding */
+    margin-bottom: 0.6rem; /* Increased margin */
     border-radius: 6px;
     font-size: 0.9rem;
     cursor: pointer;
@@ -223,27 +238,34 @@ h4 {
 .operator span:last-child {
     font-family: var(--primary-font);
     color: var(--text-secondary);
+    text-align: right;
+    padding-left: 1rem;
 }
 
 /* 5. Right Panel: Output Elements
 -------------------------------------------------*/
 #sqlOutput {
-    background-color: #1c232e; /* Even darker for code */
+    background-color: #1c232e;
     color: var(--text-primary);
-    padding: 1rem;
+    padding: 1.1rem; /* Increased padding */
     border-radius: var(--border-radius-md);
     font-family: var(--code-font);
-    font-size: 0.9rem;
+    font-size: 1rem; /* Larger font size */
     white-space: pre-wrap;
     word-break: break-all;
-    min-height: 120px;
+    min-height: 150px; /* Increased min-height */
 }
 
 #queryResults,
 #schemaDisplay {
-    border: 1px solid var(--border-color); /* Uses new --border-color */
+    border: 1px solid var(--border-color);
     border-radius: var(--border-radius-md);
-    overflow: hidden; 
+    overflow: auto; /* Changed to auto for better scrolling */
+    max-height: 450px; /* Increased max-height */
+}
+
+#schemaDisplay {
+    padding: 1.25rem; /* Add padding for non-table content */
 }
 
 #queryResults table {
@@ -253,13 +275,13 @@ h4 {
 
 #queryResults th,
 #queryResults td {
-    padding: 0.75rem 1rem;
+    padding: 0.8rem 1rem; /* Increased padding */
     text-align: left;
-    border-bottom: 1px solid var(--border-color); /* Uses new --border-color */
+    border-bottom: 1px solid var(--border-color);
 }
 
 #queryResults th {
-    background-color: var(--panel-background);
+    background-color: #354152; /* Darker header for better contrast */
     font-weight: 600;
     position: sticky;
     top: 0;
@@ -270,14 +292,38 @@ h4 {
 }
 
 #queryResults tr:hover {
-    background-color: #354152; /* Dark hover for table rows */
+    background-color: #354152;
+}
+
+/* Footer Styles
+-------------------------------------------------*/
+.footer {
+  padding: 1.5rem; /* Increased padding for more space */
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  background-color: var(--panel-background);
+  border-top: 1px solid var(--border-color);
+  flex-shrink: 0; /* Ensures the footer doesn't shrink */
 }
 
 /* 6. Responsive Design
 -------------------------------------------------*/
-@media (max-width: 1024px) {
+@media (max-width: 1200px) {
     .main-container {
         flex-direction: column;
+        height: auto; /* Allow height to be determined by content */
+        overflow-y: auto; /* Allow main container to scroll */
+    }
+    body, html {
+        height: auto;
+        overflow-y: auto;
+    }
+    .left-panel, .right-panel {
+        max-height: none; /* Remove height constraints */
+    }
+    .panel-content {
+        overflow-y: visible; /* Disable internal scrolling */
     }
 }
 
@@ -289,8 +335,12 @@ h4 {
         padding: 1rem;
         text-align: center;
     }
+    .header h1 { font-size: 1.5rem; }
+    .header p { font-size: 0.9rem; }
+    
     .main-container {
         padding: 1rem;
+        gap: 1rem;
     }
     .panel-content {
         padding: 1rem;
@@ -302,4 +352,12 @@ h4 {
         width: 100%;
         text-align: center;
     }
+
+    /* START: Responsive Footer Styles */
+    .footer {
+        padding: 1rem;
+        font-size: 0.8rem;
+    }
+    /* END: Responsive Footer Styles */
 }
+
