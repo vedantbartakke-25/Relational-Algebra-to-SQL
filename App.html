@@ -1,231 +1,123 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
+<head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RA to SQL Converter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="Style.css" />
-  </head>
-  <body>
-    <div class="header">
-      <h1>🔄 Relational Algebra to SQL Converter</h1>
-      <p>
-        Convert RA expressions to SQL queries with comprehensive operator
-        support
-      </p>
-    </div>
-
-    <div class="main-container">
-      <!-- Left Panel: Input -->
-      <div class="left-panel">
-        <div class="panel-header">
-          <span>📝 Input</span>
-          <span class="status-icon status-ready"></span>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <h1>Advanced RA to SQL Converter</h1>
+            <p>A powerful tool for translating complex relational algebra expressions into SQL.</p>
         </div>
-        <div class="panel-content">
-          <!-- Database Upload Section -->
-          <div class="input-section">
-            <h3>Database File (Optional)</h3>
-            <div
-              class="file-upload"
-              onclick="document.getElementById('dbFile').click()"
-            >
-              <input type="file" id="dbFile" accept=".db,.sqlite,.sqlite3" />
-              <div class="file-upload-text">
-                📁 Click to upload database file (.db, .sqlite)<br />
-                <small
-                  >Or use the built-in sample database with Employee,
-                  Department, Student, Project tables</small
-                >
-              </div>
-            </div>
-            <div id="dbStatus"></div>
-          </div>
+    </header>
 
-          <!-- RA Expression Input -->
-          <div class="input-section">
-            <h3>Relational Algebra Expression</h3>
-            <textarea
-              id="raInput"
-              class="ra-input"
-              placeholder="Enter your RA expression here...
-Examples:
-π name,age (Employee)
-σ age > 30 (Employee)
-π name (σ department = 'Engineering' (Employee))
-∪(Employee, Student)
-Employee × Department"
-            ></textarea>
+    <main class="main-container">
+        <!-- Left Panel: Database & Schema -->
+        <aside class="panel left-panel">
+            <div class="panel-header">
+                <h2>🗂️ Database</h2>
+            </div>
+            <div class="panel-content">
+                <div class="input-section">
+                    <h3>Load Database</h3>
+                    <div class="file-upload" onclick="document.getElementById('dbFile').click()">
+                        <input type="file" id="dbFile" accept=".db,.sqlite,.sqlite3" hidden />
+                        <div class="file-upload-text">
+                            <span class="file-icon">📁</span>
+                            <span>Click or Drag & Drop</span>
+                            <small>.db, .sqlite, .sqlite3</small>
+                        </div>
+                    </div>
+                    <div id="dbStatus" class="status-message">Ready. 'university.db' loaded.</div>
+                </div>
 
-            <div class="button-group">
-              <button class="btn btn-primary" onclick="convertExpression()">
-                🔄 Convert to SQL
-              </button>
-              <!-- <button class="btn btn-secondary" onclick="executeQuery()">
-                ▶️ Execute Query
-              </button> -->
-              <button class="btn btn-secondary" onclick="clearAll()">
-                🗑️ Clear All
-              </button>
+                <div id="schemaSection" class="output-section">
+                    <h3>Database Schema</h3>
+                    <div id="schemaDisplay" class="schema-display">
+                        <!-- Schema will be loaded here by App.js -->
+                    </div>
+                </div>
             </div>
-          </div>
+        </aside>
 
-          <!-- Examples -->
-          <div class="examples">
-            <h4>📚 Example Expressions (click to use)</h4>
-            <div class="example" onclick="setExample('π name,age (Employee)')">
-              <strong>Basic Projection:</strong> π name,age (Employee)
+        <!-- Center Panel: RA Input & Controls -->
+        <div class="panel center-panel">
+            <div class="panel-header">
+                <h2>📝 Relational Algebra Input</h2>
             </div>
-            <div class="example" onclick="setExample('σ age > 30 (Employee)')">
-              <strong>Selection:</strong> σ age > 30 (Employee)
-            </div>
-            <div
-              class="example"
-              onclick="setExample('π name (σ department = \'Engineering\' (Employee))')"
-            >
-              <strong>Nested Operation:</strong> π name (σ department =
-              'Engineering' (Employee))
-            </div>
-            <div
-              class="example"
-              onclick="setExample('σ age > 25 AND department = \'HR\' (Employee)')"
-            >
-              <strong>Complex Selection:</strong> σ age > 25 AND department =
-              'HR' (Employee)
-            </div>
-            <div class="example" onclick="setExample('Employee × Department')">
-              <strong>Cartesian Product:</strong> Employee × Department
-            </div>
-            <div class="example" onclick="setExample('∪(Employee, Student)')">
-              <strong>Union:</strong> ∪(Employee, Student)
-            </div>
-            <div class="example" onclick="setExample('∩(Employee, Student)')">
-              <strong>Intersection:</strong> ∩(Employee, Student)
-            </div>
-            <div class="example" onclick="setExample('−(Employee, Student)')">
-              <strong>Difference:</strong> −(Employee, Student)
-            </div>
-          </div>
+            <div class="panel-content">
+                <div class="input-section">
+                    <h3>Expression</h3>
+                    <textarea id="raInput" class="ra-input" placeholder="Enter your RA expression here... e.g., π name (σ gpa > 3.5 (Students))"></textarea>
+                     <div class="button-group">
+                        <button class="btn btn-primary" onclick="convertExpression()">🔄 Convert to SQL</button>
+                        <button class="btn btn-secondary" onclick="clearAll()">🗑️ Clear All</button>
+                    </div>
+                </div>
 
-          <!-- Operator Guide -->
-          <div class="operator-guide">
-            <h4>🔧 Supported Operators</h4>
-            <div class="operator">
-              <span><strong>σ</strong> condition (relation)</span>
-              <span>Selection - filters rows based on condition</span>
-            </div>
-            <div class="operator">
-              <span><strong>π</strong> attr1,attr2 (relation)</span>
-              <span>Projection - selects specific columns</span>
-            </div>
-            <div class="operator">
-              <span><strong>∪</strong>(rel1, rel2)</span>
-              <span>Union - combines rows from both relations</span>
-            </div>
-            <div class="operator">
-              <span><strong>−</strong>(rel1, rel2)</span>
-              <span>Difference - rows in rel1 but not in rel2</span>
-            </div>
-            <div class="operator">
-              <span><strong>×</strong>(rel1, rel2) or rel1 × rel2</span>
-              <span>Cartesian Product - all combinations</span>
-            </div>
-            <div class="operator">
-              <span><strong>∩</strong>(rel1, rel2)</span>
-              <span>Intersection - common rows in both relations</span>
-            </div>
-            <div class="operator">
-              <span><strong>⋈</strong>(rel1, rel2)</span>
-              <span>Natural Join - joins on common attributes</span>
-            </div>
-            <div class="operator">
-              <span><strong>ρ</strong> newname (relation)</span>
-              <span>Rename - gives new name to relation</span>
-            </div>
-          </div>
+                <div class="input-section">
+                    <h3>Quick Insert</h3>
+                    <div class="operator-guide">
+                        <div class="operator" onclick="insertOperator('σ')"><strong>σ</strong> <small>Selection</small></div>
+                        <div class="operator" onclick="insertOperator('π')"><strong>π</strong> <small>Projection</small></div>
+                        <div class="operator" onclick="insertOperator('⋈')"><strong>⋈</strong> <small>Natural Join</small></div>
+                        <div class="operator" onclick="insertOperator('×')"><strong>×</strong> <small>Cartesian</small></div>
+                        <div class="operator" onclick="insertOperator('∪')"><strong>∪</strong> <small>Union</small></div>
+                        <div class="operator" onclick="insertOperator('−')"><strong>−</strong> <small>Difference</small></div>
+                        <div class="operator" onclick="insertOperator('∩')"><strong>∩</strong> <small>Intersection</small></div>
+                        <div class="operator" onclick="insertOperator('ρ')"><strong>ρ</strong> <small>Rename</small></div>
+                        <div class="operator" onclick="insertOperator('÷')"><strong>÷</strong> <small>Division</small></div>
+                    </div>
+                </div>
 
-          <!-- Tips Section -->
-          <!-- <div class="operator-guide">
-            <h4>💡 Usage Tips</h4>
-            <div style="font-size: 0.9em; color: #dccece; line-height: 1.4">
-              • Use single quotes for string values: department =
-              'Engineering'<br />
-              • Logical operators: AND, OR, NOT<br />
-              • Comparison operators: =, !=, <, >, <=, >=<br />
-              • Nested expressions: π name (σ age > 30 (Employee))<br />
-              • Both functional ∪(A,B) and infix A ∪ B notation supported<br />
-              • Press Ctrl+Enter to convert, Ctrl+Shift+Enter to execute
+                 <div class="input-section">
+                    <h3>📚 Examples</h3>
+                    <div class="examples">
+                        <div class="example" onclick="setExample('π name (σ salary > 90000 (Faculty))')">Simple Projection/Selection</div>
+                        <div class="example" onclick="setExample('Students ⋈ (σ course_id = \'CS101\' (Enrollments))')">Join with Condition</div>
+                        <div class="example" onclick="setExample('π name (σ major = \'Computer Science\' (Students)) − π name (Students ⋈ Enrollments)')">Set Difference</div>
+                        <div class="example" onclick="setExample('π name ( (π student_id, course_id (Enrollments) ÷ π course_id (σ department = \'Mathematics\' (Courses))) ⋈ Students )')">Advanced Division</div>
+                    </div>
+                </div>
             </div>
-          </div> -->
         </div>
-      </div>
 
-      <!-- Right Panel: Output -->
-      <div class="right-panel">
-        <div class="panel-header">
-          <span>📊 Output</span>
-          <button
-            class="btn btn-secondary"
-            style="padding: 0.3rem 0.8rem; font-size: 0.8rem"
-            onclick="showSchema()"
-          >
-            📋 Show Schema
-          </button>
-        </div>
-        <div class="panel-content">
-          <!-- SQL Output -->
-          <div class="output-section">
-            <h3>🔍 Generated SQL</h3>
-            <div id="sqlOutput" class="sql-output">
-              -- Your generated SQL will appear here -- Upload a database or use
-              sample data to get started -- Try the examples on left to see how
-              RA converts to SQL
+        <!-- Right Panel: SQL Output -->
+        <aside class="panel right-panel">
+            <div class="panel-header">
+                <h2>📊 Generated SQL</h2>
             </div>
-          </div>
+            <div class="panel-content">
+                <div class="output-section">
+                    <h3>Query</h3>
+                    <div id="sqlOutput" class="sql-output">
+-- Your generated SQL will appear here...
+                    </div>
+                </div>
+                 <div class="input-section">
+                    <h4>💡 Usage Tips</h4>
+                    <ul class="tips-list">
+                      <li>Use single quotes for string values: `city = 'London'`</li>
+                      <li>Use standard logical operators: `AND`, `OR`, `NOT`</li>
+                      <li>Press `Ctrl+Enter` to convert the expression.</li>
+                      <li>Both functional `∪(A,B)` and infix `A ∪ B` notations are supported.</li>
+                    </ul>
+                 </div>
+            </div>
+        </aside>
+    </main>
 
-          <!-- Query Results -->
-          <!-- <div class="output-section">
-            <h3>📈 Query Results</h3>
-            <div id="queryResults" class="results-table">
-              <div style="padding: 2rem; text-align: center; color: #666">
-                No query executed yet<br />
-                <small
-                  >Convert an RA expression and click "Execute Query" to see
-                  results</small
-                >
-              </div>
-            </div>
-          </div> -->
-
-          <div class="operator-guide">
-            <h4>💡 Usage Tips</h4>
-            <div style="font-size: 0.9em; color: #dccece; line-height: 1.4">
-              • Use single quotes for string values: department =
-              'Engineering'<br />
-              • Logical operators: AND, OR, NOT<br />
-              • Comparison operators: =, !=, <, >, <=, >=<br />
-              • Nested expressions: π name (σ age > 30 (Employee))<br />
-              • Both functional ∪(A,B) and infix A ∪ B notation supported<br />
-              • Press Ctrl+Enter to convert, Ctrl+Shift+Enter to execute
-            </div>
-          </div>
-
-          <!-- Database Schema -->
-          <div id="schemaSection" class="output-section" style="display: none">
-            <h3>🗂️ Database Schema</h3>
-            <div id="schemaDisplay" class="schema-display">
-              Loading schema...
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
     <footer class="footer">
-      &copy; 2025 Relational Algebra to SQL Converter. All Rights Reserved. Developed by Tanay Bargir.
+      <p>&copy; 2025 Relational Algebra to SQL Converter. All Rights Reserved. Developed by Group 12.</p>
     </footer>
 
-    <!-- Updated SQL.js script with better version -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
     <script src="./App.js"></script>
-  </body>
+</body>
 </html>

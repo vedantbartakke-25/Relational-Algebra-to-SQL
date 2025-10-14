@@ -1,363 +1,385 @@
-/*======================================================
-  STYLE.CSS - RA to SQL Converter Professional DARK Theme (Updated Layout)
-========================================================*/
-
-/* 1. Global Styles & Dark Theme Variables
--------------------------------------------------*/
 :root {
-    --primary-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --code-font: 'SF Mono', 'Consolas', 'Menlo', monospace;
-    
-    /* Dark Theme Palette (Unchanged) */
-    --background-color: #1a202c; 
-    --panel-background: #2d3748;
-    --primary-color: #63b3ed;
-    --primary-color-dark: #4299e1;
-    --text-primary: #e2e8f0;
-    --text-secondary: #a0aec0;
-    --border-color: #63b3ed;
-    --shadow-color: rgba(0, 0, 0, 0.2);
-    --hover-color: #4a5568;
-    --dashed-border-color: #a7f3d0;
+  --font-primary: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
+  --font-code: "Roboto Mono", "SF Mono", "Consolas", "Menlo", monospace;
 
-    --border-radius-md: 8px;
-    --border-radius-lg: 12px;
+  --color-background: #111827;
+  --color-panel: #1f2937;
+  --color-panel-header: #374151;
+  --color-border: #4b5563;
+  --color-primary: #38bdf8;
+  --color-primary-hover: #7dd3fc;
+  --color-secondary: #4b5563;
+  --color-secondary-hover: #6b7280;
+
+  --text-light: #f9fafb;
+  --text-medium: #d1d5db;
+  --text-dark: #9ca3af;
+
+  --status-success: #22c55e;
+  --status-error: #ef4444;
+
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.15);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.2), 0 2px 4px -2px rgb(0 0 0 / 0.2);
+  --radius-md: 8px;
+  --radius-lg: 12px;
 }
 
 * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-html, body {
-    height: 100%;
-    overflow: hidden; /* Prevent body scroll, panels will scroll instead */
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
 
 body {
-    font-family: var(--primary-font);
-    background-color: var(--background-color);
-    color: var(--text-primary);
-    line-height: 1.6;
-    display: flex;
-    flex-direction: column;
+  font-family: var(--font-primary);
+  background-color: var(--color-background);
+  color: var(--text-medium);
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
 }
 
-/* 2. Main Layout & Header
--------------------------------------------------*/
 .header {
-    padding: 1.5rem 2.5rem; /* Increased horizontal padding */
-    background-color: var(--panel-background);
-    border-bottom: 1px solid var(--border-color);
-    flex-shrink: 0; /* Prevent header from shrinking */
+  background: linear-gradient(
+    135deg,
+    var(--color-panel) 0%,
+    var(--color-background) 100%
+  );
+  border-bottom: 1px solid var(--color-border);
+  padding: 2rem 2.5rem;
+  text-align: center;
 }
-
 .header h1 {
-    font-size: 2rem; /* Increased font size for emphasis */
-    font-weight: 600;
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: var(--text-light);
+  margin-bottom: 0.5rem;
 }
-
 .header p {
-    font-size: 1.1rem; /* Slightly larger subtitle */
-    color: var(--text-secondary);
+  font-size: 1.1rem;
+  color: var(--text-dark);
+  max-width: 700px;
+  margin: 0 auto;
 }
 
 .main-container {
-    display: flex;
-    gap: 2rem; /* Increased gap for better separation */
-    padding: 2rem; /* Increased padding around panels */
-    align-items: stretch; /* Make panels equal height */
-    flex-grow: 1; /* Allow container to fill remaining vertical space */
-    height: 0; /* Fix for flex-grow in some browsers */
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 1.5fr;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  flex-grow: 1;
+  width: 100%;
+  max-width: 1800px;
+  margin: 0 auto;
 }
 
-.left-panel,
-.right-panel {
-    flex: 1;
-    background-color: var(--panel-background);
-    border: 1px solid var(--border-color);
-    border-radius: var(--border-radius-lg);
-    box-shadow: 0 4px 12px var(--shadow-color);
-    min-width: 0;
-    display: flex; /* Enable flex for panel layout */
-    flex-direction: column; /* Stack header and content vertically */
-    overflow: hidden; /* Clip content within rounded borders */
+.panel {
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
-/* 3. Panel Shared Styles
--------------------------------------------------*/
 .panel-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1rem 1.5rem;
-    border-bottom: 1px solid var(--border-color);
-    font-size: 1.2rem; /* Slightly larger panel titles */
-    font-weight: 600;
-    flex-shrink: 0; /* Prevent panel header from shrinking */
+  padding: 1rem 1.5rem;
+  background-color: var(--color-panel-header);
+  border-bottom: 1px solid var(--color-border);
+}
+.panel-header h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-light);
 }
 
 .panel-content {
-    padding: 1.5rem;
-    overflow-y: auto; /* Enable vertical scrolling within panel content */
-    flex-grow: 1; /* Allow content to fill panel space */
+  padding: 1.5rem;
+  overflow-y: auto;
+  flex-grow: 1;
 }
 
-.input-section,
-.output-section {
-    margin-bottom: 2.5rem; /* Increased margin for better section separation */
+.input-section {
+  padding: 15px;
+  margin-bottom: 2rem;
+}
+.input-section:last-child {
+  margin-bottom: 0;
+}
+.input-section h3 {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text-medium);
+  margin-bottom: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
-.input-section:last-child,
-.output-section:last-child {
-    margin-bottom: 0;
-}
-
-h3 {
-    font-size: 1.25rem;
-    margin-bottom: 1rem;
-    color: var(--text-primary);
-}
-
-h4 {
-    font-size: 1rem;
-    font-weight: 600;
-    margin-bottom: 0.75rem;
-    color: var(--text-secondary);
-}
-
-/* 4. Left Panel: Input Elements
--------------------------------------------------*/
 .file-upload {
-    border: 2px dashed var(--dashed-border-color);
-    border-radius: var(--border-radius-md);
-    padding: 2rem; /* Increased padding */
-    text-align: center;
-    background-color: rgba(167, 243, 208, 0.05);
-    cursor: pointer;
-    transition: border-color 0.2s ease, background-color 0.2s ease;
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  text-align: center;
+  background-color: rgba(75, 85, 99, 0.2);
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
 }
-
-.file-upload:hover {
-    border-color: var(--dashed-border-color);
-    background-color: rgba(167, 243, 208, 0.1);
+.file-upload:hover,
+.file-upload.dragover {
+  border-color: var(--color-primary);
+  background-color: rgba(56, 189, 248, 0.1);
 }
-
-.file-upload input {
-    display: none;
-}
-
 .file-upload-text {
-    color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+.file-upload-text .file-icon {
+  font-size: 1.5rem;
+}
+.file-upload-text span {
+  color: var(--text-light);
+  font-weight: 500;
+}
+.file-upload-text small {
+  color: var(--text-dark);
+}
+
+.status-message {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.status-message.success {
+  background-color: rgba(34, 197, 94, 0.1);
+  color: var(--status-success);
+  border: 1px solid var(--status-success);
+}
+.status-message.error {
+  background-color: rgba(239, 68, 68, 0.1);
+  color: var(--status-error);
+  border: 1px solid var(--status-error);
 }
 
 #raInput {
-    width: 100%;
-    min-height: 200px; /* Increased default height */
-    padding: 1rem;
-    font-family: var(--code-font);
-    font-size: 1rem; /* Slightly larger font */
-    background-color: var(--background-color);
-    color: var(--text-primary);
-    border: 1px solid var(--border-color);
-    border-radius: var(--border-radius-md);
-    resize: vertical;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  width: 100%;
+  min-height: 250px;
+  padding: 1rem;
+  font-family: var(--font-code);
+  font-size: 1rem;
+  background-color: var(--color-background);
+  color: var(--text-light);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  resize: vertical;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
-
 #raInput:focus {
-    outline: none;
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(99, 179, 237, 0.3);
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.3);
 }
 
 .button-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem; /* Increased gap */
-    margin-top: 1.5rem; /* Increased margin */
+  display: flex;
+  gap: 1rem;
+  margin-top: 1.5rem;
 }
-
 .btn {
-    padding: 0.75rem 1.5rem; /* Increased button size */
-    font-size: 0.95rem; /* Slightly larger button text */
-    font-weight: 600;
-    border: 1px solid transparent;
-    border-radius: var(--border-radius-md);
-    cursor: pointer;
-    transition: all 0.2s ease;
+  padding: 0.75rem 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
 }
-
 .btn-primary {
-    background-color: var(--primary-color);
-    color: #1a202c;
+  background-color: var(--color-primary);
+  color: var(--color-background);
 }
-
 .btn-primary:hover {
-    background-color: var(--primary-color-dark);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(99, 179, 237, 0.2);
+  background-color: var(--color-primary-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(56, 189, 248, 0.2);
 }
-
 .btn-secondary {
-    background-color: var(--panel-background);
-    color: var(--text-primary);
-    border-color: var(--border-color);
+  background-color: var(--color-secondary);
+  color: var(--text-light);
 }
-
 .btn-secondary:hover {
-    background-color: var(--hover-color);
-    border-color: var(--primary-color);
+  background-color: var(--color-secondary-hover);
 }
 
-.examples,
 .operator-guide {
-    margin-top: 2.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 0.75rem;
 }
-
-.example,
 .operator {
-    display: flex;
-    justify-content: space-between;
-    font-family: var(--code-font);
-    background-color: var(--background-color);
-    padding: 0.8rem 1rem; /* Increased padding */
-    margin-bottom: 0.6rem; /* Increased margin */
-    border-radius: 6px;
-    font-size: 0.9rem;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem;
+  font-family: var(--font-code);
+  font-size: 1.1rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
 }
-
-.example:hover,
 .operator:hover {
-    background-color: var(--hover-color);
+  background-color: var(--color-secondary-hover);
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+}
+.operator strong {
+  font-size: 1.5rem;
+  color: var(--color-primary);
+}
+.operator small {
+  font-family: var(--font-primary);
+  font-size: 0.75rem;
+  color: var(--text-dark);
 }
 
-.operator span:last-child {
-    font-family: var(--primary-font);
-    color: var(--text-secondary);
-    text-align: right;
-    padding-left: 1rem;
+.examples {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
-
-/* 5. Right Panel: Output Elements
--------------------------------------------------*/
+.example {
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
+  font-family: var(--font-code);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.example:hover {
+  background-color: var(--color-secondary-hover);
+  border-color: var(--color-primary);
+}
+.output-section h3{
+  margin-top: 15px;
+  margin-bottom: 10px;
+  margin-left: 10px;
+}
 #sqlOutput {
-    background-color: #1c232e;
-    color: var(--text-primary);
-    padding: 1.1rem; /* Increased padding */
-    border-radius: var(--border-radius-md);
-    font-family: var(--code-font);
-    font-size: 1rem; /* Larger font size */
-    white-space: pre-wrap;
-    word-break: break-all;
-    min-height: 150px; /* Increased min-height */
+  background-color: var(--color-background);
+  color: var(--text-light);
+  padding: 1.25rem;
+  border-radius: var(--radius-md);
+  font-family: var(--font-code);
+  font-size: 0.95rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+  min-height: 250px;
+  border: 1px solid var(--color-border);
+  margin: 10px;
+}
+.tips-list {
+  list-style-type: none;
+  padding-left: 0;
+  color: var(--text-dark);
+}
+.tips-list li {
+  background-color: rgba(75, 85, 99, 0.2);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-md);
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+}
+.tips-list li::before {
+  content: "💡";
+  margin-right: 0.75rem;
+}
+.tips-list code {
+  font-family: var(--font-code);
+  color: var(--color-primary-hover);
+  background: rgba(56, 189, 248, 0.1);
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
 }
 
-#queryResults,
 #schemaDisplay {
-    border: 1px solid var(--border-color);
-    border-radius: var(--border-radius-md);
-    overflow: auto; /* Changed to auto for better scrolling */
-    max-height: 450px; /* Increased max-height */
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.table-schema {
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+}
+.table-name {
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--color-primary);
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.column {
+  font-size: 0.9rem;
+  font-family: var(--font-code);
+  color: var(--text-medium);
+  margin-bottom: 0.25rem;
+}
+.column .type {
+  color: var(--text-dark);
 }
 
-#schemaDisplay {
-    padding: 1.25rem; /* Add padding for non-table content */
-}
-
-#queryResults table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-#queryResults th,
-#queryResults td {
-    padding: 0.8rem 1rem; /* Increased padding */
-    text-align: left;
-    border-bottom: 1px solid var(--border-color);
-}
-
-#queryResults th {
-    background-color: #354152; /* Darker header for better contrast */
-    font-weight: 600;
-    position: sticky;
-    top: 0;
-}
-
-#queryResults tr:last-child td {
-    border-bottom: none;
-}
-
-#queryResults tr:hover {
-    background-color: #354152;
-}
-
-/* Footer Styles
--------------------------------------------------*/
 .footer {
-  padding: 1.5rem; /* Increased padding for more space */
+  padding: 1.5rem;
   text-align: center;
   font-size: 0.9rem;
-  color: var(--text-secondary);
-  background-color: var(--panel-background);
-  border-top: 1px solid var(--border-color);
-  flex-shrink: 0; /* Ensures the footer doesn't shrink */
+  color: var(--text-dark);
+  background-color: var(--color-background);
+  border-top: 1px solid var(--color-border);
+  flex-shrink: 0;
 }
 
-/* 6. Responsive Design
--------------------------------------------------*/
 @media (max-width: 1200px) {
-    .main-container {
-        flex-direction: column;
-        height: auto; /* Allow height to be determined by content */
-        overflow-y: auto; /* Allow main container to scroll */
-    }
-    body, html {
-        height: auto;
-        overflow-y: auto;
-    }
-    .left-panel, .right-panel {
-        max-height: none; /* Remove height constraints */
-    }
-    .panel-content {
-        overflow-y: visible; /* Disable internal scrolling */
-    }
+  .main-container {
+    grid-template-columns: 1fr 2fr;
+    grid-template-areas:
+      "db input"
+      "db output";
+  }
+  .left-panel {
+    grid-area: db;
+  }
+  .center-panel {
+    grid-area: input;
+  }
+  .right-panel {
+    grid-area: output;
+  }
 }
 
-@media (max-width: 768px) {
-    body {
-        font-size: 14px;
-    }
-    .header {
-        padding: 1rem;
-        text-align: center;
-    }
-    .header h1 { font-size: 1.5rem; }
-    .header p { font-size: 0.9rem; }
-    
-    .main-container {
-        padding: 1rem;
-        gap: 1rem;
-    }
-    .panel-content {
-        padding: 1rem;
-    }
-    .button-group {
-        flex-direction: column;
-    }
-    .btn {
-        width: 100%;
-        text-align: center;
-    }
-
-    /* START: Responsive Footer Styles */
-    .footer {
-        padding: 1rem;
-        font-size: 0.8rem;
-    }
-    /* END: Responsive Footer Styles */
+@media (max-width: 900px) {
+  .main-container {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "db"
+      "input"
+      "output";
+  }
 }
-

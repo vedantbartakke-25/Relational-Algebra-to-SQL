@@ -1,0 +1,46 @@
+🎓 university.db Test Cases
+Nested Selection & Projection: Finds the names and GPAs of third-year 'Computer Science' students with a GPA over 3.5.
+
+π name, gpa (σ year = 3 (σ major = 'Computer Science' (σ gpa > 3.5 (Students))))
+
+
+Join with Selection: Finds the names of courses taught in the 'Engineering Building'.
+
+π course_name ( (σ building = 'Engineering Building' (Departments)) ⋈ Courses )
+
+
+Set Difference (Finding Absences): Finds the names of 'Computer Science' students who have not enrolled in any course.
+
+π name (σ major = 'Computer Science' (Students)) − π name (Students ⋈ Enrollments)
+
+
+Division (The "For All" Query): Finds the IDs of students who have enrolled in every course offered by the 'Mathematics' department.
+
+π student_id, course_id (Enrollments) ÷ π course_id (σ department = 'Mathematics' (Courses))
+
+
+Division with Final Join: A more complete version of the above query that returns the students' names instead of just their IDs.
+
+π name ( (π student_id, course_id (Enrollments) ÷ π course_id (σ department = 'Mathematics' (Courses))) ⋈ Students )
+
+
+
+💼 business.db Test Cases
+Multi-Table Join with Conditions: Finds the names of employees in the 'Engineering' department who have sold a 'Laptop Pro'.
+
+π first_name, last_name ( (σ department = 'Engineering' (Employees)) ⋈ Sales ⋈ (σ product_name = 'Laptop Pro' (Products)) )
+
+
+Set Difference (Finding Non-participants): Finds the names of all employees who have not made any sales.
+
+π first_name, last_name (Employees) − π first_name, last_name (Employees ⋈ Sales)
+
+
+Join with Numerical Condition: Finds the product name and employee's first name for all sales over $2000.
+
+π product_name, first_name ( (σ total_amount > 2000 (Sales)) ⋈ Employees ⋈ Products )
+
+
+Division (The "For All" Query): Finds the names of employees who have sold every product supplied by 'TechCorp'.
+
+π first_name, last_name ( (π emp_id, product_id (Sales) ÷ π product_id (σ supplier = 'TechCorp' (Products))) ⋈ Employees )
