@@ -364,7 +364,6 @@ function convertExpression() {
   const raInput = document.getElementById("raInput").value.trim();
   if (!raInput)
     return showStatus("Please enter a relational algebra expression", "error");
-
   try {
     converter = new RAToSQLConverter(db);
     const sql = converter.convert(raInput);
